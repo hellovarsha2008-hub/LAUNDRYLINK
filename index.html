@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LaundryLink — Smart Hostel & Campus Laundry Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <img src="logo.png" alt="LaundryLink Logo" class="brand-img" />
+        <div>
+          <div class="brand-title">LaundryLink</div>
+          <div class="brand-sub">4-Hostel Smart Laundry · 3 Girls &amp; 1 Boys Wing</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Primary">
+        <button class="nav-tab active" data-view="student">Student Portal</button>
+        <button class="nav-tab" data-view="appointments">Appointments</button>
+        <button class="nav-tab" data-view="operator">Operator Console</button>
+      </nav>
+
+      <div class="server-pill" id="serverStatusPill" title="Backend connection status">
+        <span class="dot"></span>
+        <span id="serverStatusText">Connecting...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Hero Banner -->
+    <section class="hero-card">
+      <div class="hero-copy">
+        <div class="eyebrow">SMART CAMPUS PLATFORM · DEDICATED MACHINES PER HOSTEL</div>
+        <h1>Zero Queues. Eco-Smart Slots. Verified OTP Handover.</h1>
+        <p>
+          Dedicated washers &amp; dryers across <strong>Hostels 1–3 (Girls)</strong> and <strong>Hostel 4 (Boys)</strong>.
+          Book instant 45-minute slots, schedule future laundry appointments, track 4-stage wash telemetry,
+          and pick up with tamper-proof QR &amp; 4-digit OTPs.
+        </p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" id="openBookingBtn">+ Book Instant Slot</button>
+          <button class="btn btn-secondary" id="openAppointmentBtn">+ Schedule Appointment</button>
+          <button class="btn btn-secondary" id="openWaitlistBtn">Join Auto-Waitlist</button>
+        </div>
+      </div>
+      <div class="hero-metrics">
+        <div class="metric-box">
+          <span class="metric-val" id="metricAvailable">0</span>
+          <span class="metric-lbl">Available Machines</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-val" id="metricActive">0</span>
+          <span class="metric-lbl">Active Cycles</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-val" id="metricAppointments">0</span>
+          <span class="metric-lbl">Appointments</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-val" id="metricEcoSaved">0 L</span>
+          <span class="metric-lbl">Eco Water Saved</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Unique Feature: Live Hostel Load & Eco Advisor Strip -->
+    <section class="advisor-strip" id="hostelAdvisorStrip" aria-label="Hostel Load Advisor"></section>
+
+    <!-- Real-Time Utilization & Eco Graph -->
+    <section class="panel chart-panel" aria-label="Real-Time Laundry Analytics">
+      <div class="panel-head">
+        <h3>Real-Time Machine Cycles &amp; Load Graph</h3>
+        <span class="badge badge-green" id="liveChartBadge">Live Data</span>
+      </div>
+      <div id="liveWebsiteChart" class="live-chart-grid"></div>
+    </section>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- VIEW 1: STUDENT PORTAL -->
+    <section id="view-student" class="view active">
+      <div class="section-header">
+        <div>
+          <h2>Hostel-Wise Machine Registry</h2>
+          <p class="muted">Each hostel has its own dedicated washers and dryers. Select your hostel to book.</p>
+        </div>
+        <div class="filter-group" role="group" aria-label="Filter by hostel">
+          <button class="chip active" data-block="ALL">All 4 Hostels</button>
+          <button class="chip" data-block="Hostel 1 (Girls)">Hostel 1 (Girls)</button>
+          <button class="chip" data-block="Hostel 2 (Girls)">Hostel 2 (Girls)</button>
+          <button class="chip" data-block="Hostel 3 (Girls)">Hostel 3 (Girls)</button>
+          <button class="chip" data-block="Hostel 4 (Boys)">Hostel 4 (Boys)</button>
+        </div>
+      </div>
+
+      <div id="machinesGrid" class="machines-grid"></div>
+
+      <div class="split-grid">
+        <!-- Active 4-Stage Cycle Tracker -->
+        <div class="panel">
+          <div class="panel-head">
+            <h3>4-Stage Live Cycle Tracker &amp; Bag Passes</h3>
+            <span class="badge badge-green">Real-Time ETA</span>
+          </div>
+          <div id="activeBookingsList" class="stack-list"></div>
+        </div>
+
+        <!-- Smart Auto-Waitlist & History -->
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Smart Auto-Waitlist Queue</h3>
+            <span class="badge badge-mint">Auto-Promotes on Release</span>
+          </div>
+          <div id="waitlistContainer" class="stack-list"></div>
+
+          <hr class="divider" />
+          <div class="panel-head">
+            <h3>Digital Wash History</h3>
+            <span class="badge badge-neutral">Audit Ledger</span>
+          </div>
+          <div id="historyContainer" class="stack-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: APPOINTMENTS -->
+    <section id="view-appointments" class="view">
+      <div class="section-header">
+        <div>
+          <h2>Scheduled Laundry Appointments</h2>
+          <p class="muted">Plan ahead for heavy loads, bedding, express drop-off, or steam ironing at your hostel.</p>
+        </div>
+        <button class="btn btn-primary" id="openAppointmentBtn2">+ New Appointment</button>
+      </div>
+
+      <div class="split-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Upcoming &amp; Confirmed Appointments</h3>
+            <span class="badge badge-green">Advance Booking</span>
+          </div>
+          <div id="appointmentsList" class="stack-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Why Schedule via LaundryLink?</h3>
+            <span class="badge badge-mint">Unique Campus Perks</span>
+          </div>
+          <div class="perk-list">
+            <div class="item-card">
+              <strong>Hostel-Isolated Machines</strong>
+              <p class="muted-sm">Girls Hostels 1, 2, 3 and Boys Hostel 4 operate on completely separate machine pools with zero cross-hostel crowding.</p>
+            </div>
+            <div class="item-card">
+              <strong>Custom Care Tags</strong>
+              <p class="muted-sm">Attach Allergy-Free Rinse, Cold Water Only, or Low-Heat tags directly to your wash or appointment.</p>
+            </div>
+            <div class="item-card">
+              <strong>Eco-Window Recommendations</strong>
+              <p class="muted-sm">Our live advisor highlights off-peak hostel slots to save up to 18L of water per Eco Cotton cycle.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: OPERATOR CONSOLE -->
+    <section id="view-operator" class="view">
+      <div class="section-header">
+        <div>
+          <h2>Operator &amp; Warden Maintenance Console</h2>
+          <p class="muted">Advance wash stages, verify student 4-digit OTPs at pickup, manage appointments, and flag faults.</p>
+        </div>
+      </div>
+
+      <div class="split-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Active Queue &amp; OTP Handover</h3>
+            <span class="badge badge-green">Staff Control</span>
+          </div>
+          <div id="operatorBookingsList" class="stack-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Fault &amp; Load Monitor (All 4 Hostels)</h3>
+            <span class="badge badge-mint">Cycle Telemetry</span>
+          </div>
+          <div id="operatorMachinesList" class="stack-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BOOKING MODAL -->
+  <div id="bookingModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="bookingModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="bookingModalTitle">Book Instant 45-Minute Slot</h3>
+        <button class="icon-btn" data-close="bookingModal" aria-label="Close">&times;</button>
+      </div>
+      <form id="bookingForm" class="form-stack">
+        <label>
+          Student Name
+          <input type="text" name="student_name" placeholder="e.g., Varsha S S" required />
+        </label>
+        <label>
+          Register Number
+          <input type="text" name="register_number" placeholder="e.g., 2117250020494" required />
+        </label>
+        <label>
+          Select Hostel Machine
+          <select name="machine_id" id="bookingMachineSelect" required></select>
+        </label>
+        <div class="form-row">
+          <label>
+            Time Slot (45 min)
+            <select name="slot_time" required>
+              <option value="08:00 - 08:45">08:00 - 08:45</option>
+              <option value="08:45 - 09:30">08:45 - 09:30</option>
+              <option value="09:30 - 10:15">09:30 - 10:15</option>
+              <option value="10:15 - 11:00">10:15 - 11:00</option>
+              <option value="17:00 - 17:45">17:00 - 17:45</option>
+              <option value="18:30 - 19:15">18:30 - 19:15</option>
+            </select>
+          </label>
+          <label>
+            Wash Mode
+            <select name="wash_mode" required>
+              <option value="Cotton Eco">Cotton Eco (Saves 18L)</option>
+              <option value="Quick 30">Quick 30</option>
+              <option value="Delicates">Delicates</option>
+              <option value="Spin & Dry">Spin &amp; Dry</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>
+            Fabric Care Tag
+            <select name="care_tag" required>
+              <option value="Standard">Standard</option>
+              <option value="Allergy-Free Rinse">Allergy-Free Rinse</option>
+              <option value="Cold Water Only">Cold Water Only</option>
+              <option value="Low Heat">Low Heat</option>
+            </select>
+          </label>
+          <label>
+            Garment Count
+            <input type="number" name="garment_count" min="1" max="30" value="10" required />
+          </label>
+        </div>
+        <button type="submit" class="btn btn-primary full-width">Lock Slot &amp; Generate QR / OTP</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APPOINTMENT MODAL -->
+  <div id="appointmentModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="appointmentModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="appointmentModalTitle">Schedule Laundry Appointment</h3>
+        <button class="icon-btn" data-close="appointmentModal" aria-label="Close">&times;</button>
+      </div>
+      <form id="appointmentForm" class="form-stack">
+        <label>
+          Student Name
+          <input type="text" name="student_name" placeholder="e.g., Vankiraju Bhavana" required />
+        </label>
+        <label>
+          Register Number
+          <input type="text" name="register_number" placeholder="e.g., 2117250020491" required />
+        </label>
+        <div class="form-row">
+          <label>
+            Hostel
+            <select name="block" id="appointmentHostelSelect" required>
+              <option value="Hostel 1 (Girls)">Hostel 1 (Girls)</option>
+              <option value="Hostel 2 (Girls)">Hostel 2 (Girls)</option>
+              <option value="Hostel 3 (Girls)">Hostel 3 (Girls)</option>
+              <option value="Hostel 4 (Boys)">Hostel 4 (Boys)</option>
+            </select>
+          </label>
+          <label>
+            Service Type
+            <select name="service_type" required>
+              <option value="Scheduled Wash & Dry">Scheduled Wash &amp; Dry</option>
+              <option value="Express Drop-Off & Fold">Express Drop-Off &amp; Fold</option>
+              <option value="Heavy Bedding & Blankets">Heavy Bedding &amp; Blankets</option>
+              <option value="Steam Ironing">Steam Ironing</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>
+            Date
+            <input type="date" name="appointment_date" id="appointmentDateInput" required />
+          </label>
+          <label>
+            Time
+            <input type="time" name="appointment_time" value="17:00" required />
+          </label>
+        </div>
+        <label>
+          Preferred Machine (Optional)
+          <select name="machine_pref" id="appointmentMachinePref"></select>
+        </label>
+        <label>
+          Special Care Notes
+          <input type="text" name="notes" placeholder="e.g., Separate whites, gentle spin" />
+        </label>
+        <button type="submit" class="btn btn-primary full-width">Confirm Appointment</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- WAITLIST MODAL -->
+  <div id="waitlistModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="waitlistModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="waitlistModalTitle">Join Smart Auto-Waitlist</h3>
+        <button class="icon-btn" data-close="waitlistModal" aria-label="Close">&times;</button>
+      </div>
+      <form id="waitlistForm" class="form-stack">
+        <label>
+          Student Name
+          <input type="text" name="student_name" placeholder="e.g., Varshinipriya K" required />
+        </label>
+        <label>
+          Register Number
+          <input type="text" name="register_number" placeholder="e.g., 2117250020496" required />
+        </label>
+        <div class="form-row">
+          <label>
+            Hostel
+            <select name="block" required>
+              <option value="Hostel 1 (Girls)">Hostel 1 (Girls)</option>
+              <option value="Hostel 2 (Girls)">Hostel 2 (Girls)</option>
+              <option value="Hostel 3 (Girls)">Hostel 3 (Girls)</option>
+              <option value="Hostel 4 (Boys)">Hostel 4 (Boys)</option>
+            </select>
+          </label>
+          <label>
+            Machine Type
+            <select name="machine_type" required>
+              <option value="Washer">Washer</option>
+              <option value="Dryer">Dryer</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          Preferred Slot
+          <select name="preferred_slot" required>
+            <option value="08:45 - 09:30">08:45 - 09:30</option>
+            <option value="09:30 - 10:15">09:30 - 10:15</option>
+            <option value="17:00 - 17:45">17:00 - 17:45</option>
+          </select>
+        </label>
+        <button type="submit" class="btn btn-primary full-width">Join Auto-Waitlist</button>
+      </form>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>LaundryLink · 4-Hostel Smart Laundry Management (Hostels 1–3 Girls · Hostel 4 Boys)</span>
+      <span>HTML5 · CSS3 · JavaScript · Python 3 &amp; SQLite</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
